@@ -14,6 +14,42 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+
+    // De Casa Nova: coleções isoladas dos jogos.
+  function signedIn() { return request.auth != null; }
+  function admin() { return signedIn() && get(/databases/$(database)/documents/deCasaNovaAdmins/$(request.auth.uid)).data.active == true; }
+  function gift(id) { return /databases/$(database)/documents/deCasaNovaGifts/$(id); }
+  function confirmation(id) { return /databases/$(database)/documents/deCasaNovaConfirmations/$(id); }
+  match /deCasaNovaAdmins/{uid} {
+   allow get: if signedIn() && request.auth.uid == uid;
+   allow list, write: if false;
+  }
+  match /deCasaNovaGifts/{id} {
+   allow read: if true;
+   allow create, delete: if admin();
+   allow update: if admin() || (signedIn()
+     && resource.data.is_bought == false
+     && request.resource.data.is_bought == true
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['is_bought'])
+     && !exists(confirmation(id))
+     && getAfter(confirmation(id)).data.uid == request.auth.uid
+     && getAfter(confirmation(id)).data.bought_at == request.time);
+  }
+  match /deCasaNovaConfirmations/{id} {
+   allow read, delete: if admin();
+   allow create: if signedIn()
+     && request.resource.data.keys().hasAll(['buyer','bought_at','uid'])
+     && request.resource.data.keys().hasOnly(['buyer','bought_at','uid'])
+     && request.resource.data.buyer is string
+     && request.resource.data.buyer.size() > 0
+     && request.resource.data.buyer.size() <= 120
+     && request.resource.data.uid == request.auth.uid
+     && request.resource.data.bought_at == request.time
+     && get(gift(id)).data.is_bought == false
+     && getAfter(gift(id)).data.is_bought == true;
+   allow update: if false;
+  }
+
     match /{document=**} {
       allow read, write: if false;
     }

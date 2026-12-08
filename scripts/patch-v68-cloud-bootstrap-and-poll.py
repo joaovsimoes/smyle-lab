@@ -158,3 +158,10 @@ if marker not in html:
 
 path.write_text(html,encoding='utf-8')
 print('V68 aplicada: Administração cria a base em nuvem quando vazia e jogadores recebem atualizações sem poder sobrescrever.')
+
+
+# Copia o De Casa Nova após a reconstrução do Smyle Lab, sem alterar public/index.html.
+from shutil import copyfile
+source_gifts = Path('source/de-casa-nova/index.html')
+copyfile(source_gifts, Path('public/de-casa-nova.html'))
+print('De Casa Nova: página independente preparada para o Hosting.')
