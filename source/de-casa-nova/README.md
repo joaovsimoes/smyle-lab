@@ -1,5 +1,5 @@
 # De Casa Nova
-Aplicação independente no Firebase Hosting de smyle-lab. O pipeline existente copia index.html para public/de-casa-nova.html. URL prevista: https://smyle-lab.web.app/de-casa-nova
+Aplicação independente no Firebase Hosting de smyle-lab. O pipeline existente copia index.html para public/decasanova.html (e mantém public/de-casa-nova.html como alias). URL oficial: https://www.smylelab.com.br/decasanova. Gestão: https://www.smylelab.com.br/decasanova#gestao. O portal raiz do Smyle Lab permanece separado.
 
 ## Configuração necessária no Firebase Console
 - Authentication > Sign-in method: habilite E-mail/senha e Anônimo.

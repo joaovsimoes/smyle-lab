@@ -163,5 +163,7 @@ print('V68 aplicada: Administração cria a base em nuvem quando vazia e jogador
 # Copia o De Casa Nova após a reconstrução do Smyle Lab, sem alterar public/index.html.
 from shutil import copyfile
 source_gifts = Path('source/de-casa-nova/index.html')
+# Endereço oficial sem hífens; mantém o endereço antigo para links já compartilhados.
+copyfile(source_gifts, Path('public/decasanova.html'))
 copyfile(source_gifts, Path('public/de-casa-nova.html'))
 print('De Casa Nova: página independente preparada para o Hosting.')
