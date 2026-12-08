@@ -39,22 +39,22 @@ body.dashboard .danger{color:#222;background:#f2f2f2;border-color:#d3d3d3}
  body.dashboard .mobile-menu{display:none!important}
  body.dashboard>header{height:68px;padding:0 15px;background:white}
  body.dashboard .mobile-logout{display:inline-flex;align-items:center;justify-content:center}
- body.dashboard main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
- body.dashboard footer{padding-bottom:calc(105px + env(safe-area-inset-bottom,0px))}
- body.dashboard #homebar{position:fixed;z-index:18;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:space-around;gap:3px;background:#191919;border-radius:999px;padding:7px 9px;width:min(calc(100% - 22px),450px);box-shadow:0 7px 25px #0002}
- #homebar .home-tab{width:clamp(42px,13vw,56px);height:clamp(42px,13vw,56px);display:grid;place-items:center;flex:0 0 auto;border:0;border-radius:50%;background:transparent;color:white;padding:0;text-decoration:none;transition:background .18s,color .18s}
- #homebar .home-tab.selected{background:white;color:#191919}
- #homebar .home-tab svg{width:24px;height:24px;stroke-width:1.8}
+ body.dashboard main{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+ body.dashboard footer{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+ body.dashboard #homebar{position:fixed;z-index:18;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:space-around;gap:2px;background:#383838;border-radius:999px;padding:4px 6px;width:min(calc(100% - 26px),300px);box-shadow:0 4px 16px #0002}
+ #homebar .home-tab{width:clamp(34px,11vw,44px);height:44px;display:grid;place-items:center;flex:0 0 auto;border:0;border-radius:50%;background:transparent;color:white;padding:0;text-decoration:none;transition:background .18s,color .18s}
+ #homebar .home-tab.selected{background:#E8E8E8;color:#383838;border-radius:999px}
+ #homebar .home-tab svg{width:20px;height:20px;stroke-width:1.8}
  #homebar .home-tab:focus-visible{outline:2px solid #999;outline-offset:2px}
  #homebar .home-tab:hover{filter:none}
- #homebar.client-bar{max-width:220px}
+ #homebar.client-bar{max-width:112px}
  .header-right .avatar{display:none}
  .nuve-logo{width:116px;height:53px}
  .mobile-brand{display:inline-flex;align-items:center;flex:none}
  .mobile-brand img{width:30px;height:30px;border-radius:8px}
 }
 @media(min-width:801px){.mobile-brand{display:none}}
-@media(max-width:350px){#homebar .home-tab{width:40px;height:40px}#homebar .home-tab svg{width:21px;height:21px}}
+@media(max-width:350px){#homebar .home-tab{width:clamp(30px,11vw,40px);height:42px}#homebar .home-tab svg{width:18px;height:18px}}
 
 </style></head><body><aside id="sidebar" aria-label="Menu de gestão"></aside><div id="menu-shade"></div><nav id="homebar" aria-label="Navegação principal"></nav><header><a class="brand" href="/"><img class="nuve-logo" src="/assets/nuve-logo.svg" alt="Agência Nuve" width="735" height="334"></a><div class="row" id="header-actions"></div></header><main><div id="notice" role="status" aria-live="polite"></div><div id="app">Carregando...</div></main><footer>Agência Nuve · Momentos que merecem ser celebrados</footer><dialog id="modal"></dialog>
 <script type="module">
