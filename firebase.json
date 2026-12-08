@@ -10,8 +10,40 @@
     "trailingSlash": false,
     "rewrites": [
       {
+        "source": "/decasanova",
+        "destination": "/decasanova.html"
+      },
+      {
+        "source": "/decasanova/",
+        "destination": "/decasanova.html"
+      },
+      {
+        "source": "/de-casa-nova",
+        "destination": "/de-casa-nova.html"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "/decasanova{,/,.html}",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "/de-casa-nova-config.json",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0, must-revalidate"
+          }
+        ]
       }
     ]
   },

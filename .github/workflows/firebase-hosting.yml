@@ -110,6 +110,15 @@ jobs:
         run: |
           python3 scripts/configure-de-casa-nova.py || echo "::warning::De Casa Nova requer configuração do aplicativo Web no Firebase."
 
+      - name: Verificar arquivos do De Casa Nova antes de publicar
+        shell: bash
+        run: |
+          test -s public/decasanova.html
+          cmp source/de-casa-nova/index.html public/decasanova.html
+          grep -q 'De Casa Nova | Lista de presentes' public/decasanova.html
+          test -s public/index.html
+          echo "DE_CASA_NOVA_BUILD=OK"
+
       - name: Publicar no Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
@@ -117,3 +126,42 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SMYLE_LAB }}
           channelId: live
           projectId: smyle-lab
+
+      - name: Validar rotas publicadas nos dois domínios
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import time
+          import urllib.request
+          import urllib.parse
+          import socket
+          import sys
+          hosts = ["smyle-lab.web.app", "www.smylelab.com.br"]
+          failed = False
+          for host in hosts:
+              try:
+                  print(host, "DNS", sorted({x[4][0] for x in socket.getaddrinfo(host, 443)}))
+              except OSError as exc:
+                  print(host, "DNS_ERROR", type(exc).__name__)
+              for route, title in [("/", "smyle lab"), ("/decasanova", "de casa nova | lista de presentes")]:
+                  ok = False
+                  for attempt in range(4):
+                      url = "https://" + host + route + "?route_check=" + str(time.time_ns())
+                      try:
+                          req = urllib.request.Request(url, headers={"Cache-Control":"no-cache","User-Agent":"Mozilla/5.0"})
+                          with urllib.request.urlopen(req, timeout=20) as response:
+                              html = response.read().decode("utf-8", errors="replace")
+                              import re
+                              match = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
+                              actual = match.group(1).strip() if match else "(sem título)"
+                              ok = response.status == 200 and title in actual.lower() and (route != "/decasanova" or "deCasaNovaGifts" in html)
+                              print(host, route, "HTTP", response.status, "FINAL", urllib.parse.urlsplit(response.url).netloc, urllib.parse.urlsplit(response.url).path, "TITLE", actual, "OK", ok)
+                      except Exception as exc:
+                          print(host, route, "ERROR", type(exc).__name__, str(exc)[:160])
+                      if ok:
+                          break
+                      if attempt < 3:
+                          time.sleep(5)
+                  failed = failed or not ok
+          sys.exit(1 if failed else 0)
+          PY
