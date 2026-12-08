@@ -103,6 +103,13 @@ jobs:
               print('SHARED_DOC_PARSE_ERROR='+repr(e))
           PY
 
+      - name: Configurar aplicativo Web De Casa Nova
+        shell: bash
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+        run: |
+          python3 scripts/configure-de-casa-nova.py || echo "::warning::De Casa Nova requer configuração do aplicativo Web no Firebase."
+
       - name: Publicar no Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
