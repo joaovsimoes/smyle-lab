@@ -25,11 +25,16 @@ jobs:
           cp source/de-casa-nova/index.html public/decasanova.html
           cp source/de-casa-nova/index.html public/de-casa-nova.html
           cp source/lab-central/index.html public/index.html
+          cp -R source/lab-central/assets public/assets
+          cp source/lab-central/manifest.webmanifest public/manifest.webmanifest
+          test -s public/assets/nuve-logo.svg
+          test -s public/assets/nuve-icon.svg
+          test -s public/assets/nuve-icon-180.png
           python3 - <<'PY'
           from pathlib import Path
           import re
           html=Path('public/index.html').read_text()
-          assert 'Smyle Lab | Gestão' in html
+          assert 'Agência Nuve | Gestão' in html and 'id="homebar"' in html
           script=re.search(r'<script type="module">([\s\S]*?)</script>',html).group(1)
           Path('/tmp/lab-central.mjs').write_text(script)
           PY
@@ -92,7 +97,7 @@ jobs:
                   print(host, "DNS", sorted({x[4][0] for x in socket.getaddrinfo(host, 443)}))
               except OSError as exc:
                   print(host, "DNS_ERROR", type(exc).__name__)
-              for route, title in [("/", "smyle lab | gestão"), ("/decasanova", "de casa nova | lista de presentes")]:
+              for route, title in [("/", "agência nuve | gestão"), ("/decasanova", "de casa nova | lista de presentes")]:
                   ok = False
                   for attempt in range(4):
                       url = "https://" + host + route
@@ -103,7 +108,7 @@ jobs:
                               import re
                               match = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
                               actual = match.group(1).strip() if match else "(sem título)"
-                              ok = response.status == 200 and title == actual.lower() and (route != "/decasanova" or "deCasaNovaGifts" in html) and (route != "/" or (urllib.parse.urlsplit(response.url).path == "/" and not urllib.parse.urlsplit(response.url).query and "labClients" in html and "id=\"login\"" in html and "/jogos" not in html))
+                              ok = response.status == 200 and title == actual.lower() and (route != "/decasanova" or "deCasaNovaGifts" in html) and (route != "/" or (urllib.parse.urlsplit(response.url).path == "/" and not urllib.parse.urlsplit(response.url).query and "labClients" in html and "nuve-logo.svg" in html and "homebar" in html and "id=\"login\"" in html and "/jogos" not in html))
                               print(host, route, "HTTP", response.status, "FINAL", urllib.parse.urlsplit(response.url).netloc, urllib.parse.urlsplit(response.url).path, "TITLE", actual, "OK", ok)
                       except Exception as exc:
                           print(host, route, "ERROR", type(exc).__name__, str(exc)[:160])

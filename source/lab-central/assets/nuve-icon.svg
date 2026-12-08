@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="Ícone Agência Nuve">
+  <rect x="0" y="0" width="1024" height="1024" rx="270" fill="#E8E8E8"/>
+  <g fill="#383838">
+    <circle cx="329" cy="309" r="86"/>
+    <circle cx="695" cy="309" r="86"/>
+    <path d="M 243 530 A 86 86 0 0 1 415 530 L 415 575 A 97 97 0 0 0 609 575 L 609 530 A 86 86 0 0 1 781 530 L 781 575 A 269 269 0 0 1 243 575 Z"/>
+  </g>
+</svg>
