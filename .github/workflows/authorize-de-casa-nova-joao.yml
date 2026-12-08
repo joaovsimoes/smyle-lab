@@ -1,0 +1,63 @@
+name: Autorizar João na Gestão De Casa Nova
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/authorize-de-casa-nova-joao.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  authorize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Instalar cliente de autenticação Google
+        run: python3 -m pip install --quiet google-auth requests
+      - name: Autorizar somente a conta existente de João
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SMYLE_LAB }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          from urllib.parse import quote
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import AuthorizedSession
+
+          project = "smyle-lab"
+          email = "joao.v.simoes@decasanova.example"
+          try:
+              info = json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT_JSON"])
+              credentials = service_account.Credentials.from_service_account_info(
+                  info, scopes=["https://www.googleapis.com/auth/cloud-platform"])
+              client = AuthorizedSession(credentials)
+              response = client.post(
+                  f"https://identitytoolkit.googleapis.com/v1/projects/{project}/accounts:lookup",
+                  json={"email": [email]}, timeout=30)
+              if not response.ok:
+                  print(f"::error::Consulta de usuário Firebase não autorizada ou indisponível (HTTP {response.status_code}).")
+                  sys.exit(1)
+              accounts = [u for u in response.json().get("users", [])
+                          if u.get("email", "").lower() == email and not u.get("disabled", False)]
+              if len(accounts) != 1 or not accounts[0].get("localId"):
+                  print("::error::Conta exata inexistente, desativada ou ambígua. Nenhuma permissão alterada.")
+                  sys.exit(1)
+              uid = accounts[0]["localId"]
+              url = (f"https://firestore.googleapis.com/v1/projects/{project}/databases/(default)/documents/"
+                     f"deCasaNovaAdmins/{quote(uid, safe='')}")
+              response = client.patch(url, params={"updateMask.fieldPaths": "active"},
+                                      json={"fields": {"active": {"booleanValue": True}}}, timeout=30)
+              if not response.ok:
+                  print(f"::error::Não foi possível autorizar o UID no Firestore (HTTP {response.status_code}).")
+                  sys.exit(1)
+              verify = client.get(url, timeout=30)
+              if not verify.ok or verify.json().get("fields", {}).get("active", {}).get("booleanValue") is not True:
+                  print("::error::Não foi possível confirmar a autorização gravada.")
+                  sys.exit(1)
+              print("DE_CASA_NOVA_ADMIN_JOAO=AUTHORIZED")
+          except Exception as exc:
+              print("::error::Falha na autorização: " + type(exc).__name__)
+              sys.exit(1)
+          PY
