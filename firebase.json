@@ -10,10 +10,6 @@
     "trailingSlash": false,
     "rewrites": [
       {
-        "source": "/jogos",
-        "destination": "/jogos.html"
-      },
-      {
         "source": "/decasanova",
         "destination": "/decasanova.html"
       },

@@ -2,20 +2,7 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /smyleShared/gameContent {
-      allow read: if true;
-      allow create, update: if
-        request.resource.data.keys().hasOnly(['contentJson', 'version', 'updatedAt'])
-        && request.resource.data.contentJson is string
-        && request.resource.data.contentJson.size() < 900000
-        && request.resource.data.version is int
-        && request.resource.data.version >= 65
-        && request.resource.data.updatedAt is timestamp;
-      allow delete: if false;
-    }
-
-
-    // De Casa Nova: coleções isoladas dos jogos.
+    // De Casa Nova: coleções da lista anterior.
   function signedIn() { return request.auth != null; }
   function admin() { return signedIn() && get(/databases/$(database)/documents/deCasaNovaAdmins/$(request.auth.uid)).data.active == true; }
   function gift(id) { return /databases/$(database)/documents/deCasaNovaGifts/$(id); }
@@ -67,12 +54,7 @@ service cloud.firestore {
     match /labEvents/{slug} {
       allow get: if resource.data.active == true || manage(slug);
       allow list: if admin();
-      allow create: if admin() && slug.matches('^[a-z0-9-]{3,80}
-      allow read, write: if false;
-    }
-  }
-}
-);
+      allow create: if admin() && slug.matches('^[a-z0-9-]{3,80}$');
       allow update: if admin() || (owner(slug) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','message','address','thanks']));
       allow delete: if false;
       match /items/{id} {
