@@ -57,6 +57,21 @@ jobs:
           python3 scripts/patch-v67-admin-authoritative-sync.py
           python3 scripts/patch-v68-cloud-bootstrap-and-poll.py
 
+      - name: Preparar nova central de gestão
+        shell: bash
+        run: |
+          cp public/index.html public/jogos.html
+          cp source/lab-central/index.html public/index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html=Path('public/index.html').read_text()
+          assert 'Smyle Lab | Gestão' in html
+          script=re.search(r'<script type="module">([\s\S]*?)</script>',html).group(1)
+          Path('/tmp/lab-central.mjs').write_text(script)
+          PY
+          node --check /tmp/lab-central.mjs
+
       - name: Publicar regras do Firestore
         shell: bash
         env:
@@ -72,7 +87,7 @@ jobs:
             }
           }
           JSON
-          npx --yes firebase-tools@14.12.1 deploy --config "$RUNNER_TEMP/firebase-firestore.json" --only firestore:rules --project smyle-lab --non-interactive || echo "::warning::Conta de deploy sem permissão para publicar regras; testando autenticação do app."
+          npx --yes firebase-tools@14.12.1 deploy --config "$RUNNER_TEMP/firebase-firestore.json" --only firestore:rules --project smyle-lab --non-interactive
 
       - name: Auditar conteúdo compartilhado
         shell: bash

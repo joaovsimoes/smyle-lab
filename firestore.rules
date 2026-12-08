@@ -50,6 +50,62 @@ service cloud.firestore {
    allow update: if false;
   }
 
+
+    // Central Smyle Lab: cada cliente tem um perfil privado e uma lista isolada.
+    function profile() { return get(/databases/$(database)/documents/labClients/$(request.auth.uid)); }
+    function owner(slug) { return signedIn() && profile().data.active == true && profile().data.slug == slug; }
+    function manage(slug) { return admin() || owner(slug); }
+    function eventDoc(slug) { return get(/databases/$(database)/documents/labEvents/$(slug)); }
+    function published(slug) { return eventDoc(slug).data.active == true; }
+    function itemPath(slug,id) { return /databases/$(database)/documents/labEvents/$(slug)/items/$(id); }
+    function reservationPath(slug,id) { return /databases/$(database)/documents/labEvents/$(slug)/reservations/$(id); }
+    match /labClients/{uid} {
+      allow get: if admin() || (signedIn() && request.auth.uid == uid);
+      allow list, create, update: if admin();
+      allow delete: if false;
+    }
+    match /labEvents/{slug} {
+      allow get: if resource.data.active == true || manage(slug);
+      allow list: if admin();
+      allow create: if admin() && slug.matches('^[a-z0-9-]{3,80}
+      allow read, write: if false;
+    }
+  }
+}
+);
+      allow update: if admin() || (owner(slug) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title','message','address','thanks']));
+      allow delete: if false;
+      match /items/{id} {
+        allow read: if published(slug) || manage(slug);
+        allow create: if manage(slug) && request.resource.data.reserved == false;
+        allow delete: if manage(slug) && !existsAfter(reservationPath(slug,id));
+        allow update: if (manage(slug) && (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','url','image','price','description'])
+          || (resource.data.reserved == true && request.resource.data.reserved == false
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reserved'])
+              && !existsAfter(reservationPath(slug,id)))))
+          || (signedIn() && published(slug) && resource.data.reserved == false
+              && request.resource.data.reserved == true
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reserved'])
+              && !exists(reservationPath(slug,id))
+              && getAfter(reservationPath(slug,id)).data.uid == request.auth.uid
+              && getAfter(reservationPath(slug,id)).data.at == request.time);
+      }
+      match /reservations/{id} {
+        allow read, delete: if manage(slug);
+        allow create: if signedIn() && published(slug)
+          && request.resource.data.keys().hasOnly(['buyer','uid','at'])
+          && request.resource.data.keys().hasAll(['buyer','uid','at'])
+          && request.resource.data.buyer is string && request.resource.data.buyer.size() > 0
+          && request.resource.data.buyer.size() <= 120
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.at == request.time
+          && get(itemPath(slug,id)).data.reserved == false
+          && getAfter(itemPath(slug,id)).data.reserved == true;
+        allow update: if false;
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
