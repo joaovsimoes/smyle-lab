@@ -92,10 +92,10 @@ jobs:
                   print(host, "DNS", sorted({x[4][0] for x in socket.getaddrinfo(host, 443)}))
               except OSError as exc:
                   print(host, "DNS_ERROR", type(exc).__name__)
-              for route, title in [("/", "smyle lab"), ("/decasanova", "de casa nova | lista de presentes")]:
+              for route, title in [("/", "smyle lab | gestão"), ("/decasanova", "de casa nova | lista de presentes")]:
                   ok = False
                   for attempt in range(4):
-                      url = "https://" + host + route + "?route_check=" + str(time.time_ns())
+                      url = "https://" + host + route
                       try:
                           req = urllib.request.Request(url, headers={"Cache-Control":"no-cache","User-Agent":"Mozilla/5.0"})
                           with urllib.request.urlopen(req, timeout=20) as response:
@@ -103,7 +103,7 @@ jobs:
                               import re
                               match = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
                               actual = match.group(1).strip() if match else "(sem título)"
-                              ok = response.status == 200 and title in actual.lower() and (route != "/decasanova" or "deCasaNovaGifts" in html)
+                              ok = response.status == 200 and title == actual.lower() and (route != "/decasanova" or "deCasaNovaGifts" in html) and (route != "/" or (urllib.parse.urlsplit(response.url).path == "/" and not urllib.parse.urlsplit(response.url).query and "labClients" in html and "id=\"login\"" in html and "/jogos" not in html))
                               print(host, route, "HTTP", response.status, "FINAL", urllib.parse.urlsplit(response.url).netloc, urllib.parse.urlsplit(response.url).path, "TITLE", actual, "OK", ok)
                       except Exception as exc:
                           print(host, route, "ERROR", type(exc).__name__, str(exc)[:160])
