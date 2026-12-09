@@ -1,0 +1,90 @@
+name: Corrigir acesso dos convidados De Casa Nova
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/enable-de-casa-nova-guests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Instalar cliente Google
+        run: python3 -m pip install --quiet google-auth requests
+      - name: Habilitar autenticação anônima e verificar acesso
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SMYLE_LAB }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          import requests
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import AuthorizedSession
+
+          project = "smyle-lab"
+          url = f"https://identitytoolkit.googleapis.com/admin/v2/projects/{project}/config"
+          def fail(message):
+              print("::error::" + message)
+              sys.exit(1)
+          def checked(response, operation):
+              if not response.ok:
+                  fail(f"{operation}: HTTP {response.status_code}")
+              return response.json()
+          try:
+              info = json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT_JSON"])
+              credentials = service_account.Credentials.from_service_account_info(
+                  info, scopes=["https://www.googleapis.com/auth/cloud-platform"])
+              client = AuthorizedSession(credentials)
+              config = checked(client.get(url, timeout=30), "Consultar configuração")
+              anonymous = config.get("signIn", {}).get("anonymous", {}).get("enabled", False)
+              blocked = config.get("client", {}).get("permissions", {}).get("disabledUserSignup", False)
+              print(f"ANONYMOUS_BEFORE={anonymous}; SIGNUP_DISABLED={blocked}")
+              if not anonymous:
+                  checked(client.patch(url, params={"updateMask": "signIn.anonymous.enabled"},
+                      json={"signIn":{"anonymous":{"enabled":True}}}, timeout=30),
+                      "Ativar provedor anônimo")
+              config = checked(client.get(url, timeout=30), "Verificar configuração")
+              if not config.get("signIn", {}).get("anonymous", {}).get("enabled"):
+                  fail("Provedor anônimo ainda desativado.")
+              print("ANONYMOUS_ENABLED=true")
+              if config.get("client", {}).get("permissions", {}).get("disabledUserSignup", False):
+                  fail("O projeto bloqueia a criação de todas as contas de clientes. Essa política global foi preservada; requer decisão específica do proprietário.")
+              # Verify the real public sign-in path without reserving a gift.
+              sdk = None
+              for host in ("smyle-lab.web.app", "www.smylelab.com.br"):
+                  for path in ("/de-casa-nova-config.json", "/__/firebase/init.json"):
+                      try:
+                          response = requests.get("https://" + host + path, timeout=15)
+                          data = response.json()
+                          if response.ok and data.get("projectId") == project and data.get("apiKey"):
+                              sdk = data
+                              break
+                      except (requests.RequestException, ValueError):
+                          pass
+                  if sdk:
+                      break
+              if not sdk:
+                  fail("Provedor habilitado, mas não foi possível obter a configuração pública para testar.")
+              response = requests.post("https://identitytoolkit.googleapis.com/v1/accounts:signUp",
+                  params={"key":sdk["apiKey"]},json={"returnSecureToken":True}, timeout=30)
+              if not response.ok:
+                  error = response.json().get("error", {}).get("message", "").split(" : ")[0]
+                  fail(f"Login anônimo de teste falhou: HTTP {response.status_code} {error[:80]}")
+              uid = response.json().get("localId")
+              if not uid:
+                  fail("Resposta de login anônimo sem UID.")
+              try:
+                  print("GUEST_SIGNIN=SUCCESS")
+              finally:
+                  checked(client.post(f"https://identitytoolkit.googleapis.com/v1/projects/{project}/accounts:delete",
+                      json={"localId":uid},timeout=30), "Remover conta temporária de teste")
+              print("GUEST_TEST_ACCOUNT_REMOVED=true")
+          except Exception as exc:
+              fail("Falha: " + type(exc).__name__)
+          PY

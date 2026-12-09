@@ -108,7 +108,7 @@ async function mutate(kind,id,values={}){if(cloud){
  const gift=id?F.doc(db,'deCasaNovaGifts',id):F.doc(F.collection(db,'deCasaNovaGifts'));
  const confirmation=F.doc(db,'deCasaNovaConfirmations',gift.id);
  if(kind==='buy'){
-  if(!auth.currentUser)await A.signInAnonymously(auth);
+  if(!auth.currentUser){try{await A.signInAnonymously(auth)}catch(e){if(['auth/admin-restricted-operation','auth/operation-not-allowed'].includes(e.code))throw Error('As reservas estão temporariamente indisponíveis. Nenhum presente foi reservado. Tente novamente após a liberação do acesso.');if(e.code==='auth/network-request-failed')throw Error('Não foi possível conectar. Confira sua internet e tente novamente.');throw e;}}
   await F.runTransaction(db,async tx=>{const current=await tx.get(gift);if(!current.exists()||current.data().is_bought)throw Error('Este presente já foi reservado ou não está disponível.');tx.update(gift,{is_bought:true});tx.set(confirmation,{buyer:values.buyer,bought_at:F.serverTimestamp(),uid:auth.currentUser.uid});});
  }else{if(!session)throw Error('Entre novamente.');
   if(kind==='add')await F.setDoc(gift,{...values,is_bought:false,created_at:F.serverTimestamp()});
