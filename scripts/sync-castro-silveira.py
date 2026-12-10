@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Publica a experiência Castro & Silveira em /castroesilveira sem misturar Firestore/Auth com Smyle Lab.
+
+O HTML e os recursos são obtidos do Hosting oficial do escritório durante o build.
+A configuração Firebase pública também é copiada do Hosting de origem.
+"""
+from pathlib import Path
+from urllib.request import Request, urlopen
+import json
+import re
+import time
+
+ORIGIN = "https://castro-silveira.web.app"
+PREFIX = "/castroesilveira"
+DEST = Path("public/castroesilveira")
+DEST.mkdir(parents=True, exist_ok=True)
+
+def fetch(path):
+    error = None
+    for attempt in range(4):
+        try:
+            req = Request(ORIGIN + path, headers={"User-Agent": "SmyleLab-Deployment/1.0", "Cache-Control": "no-cache"})
+            with urlopen(req, timeout=35) as response:
+                if response.status != 200:
+                    raise RuntimeError(f"{path}: HTTP {response.status}")
+                return response.read()
+        except Exception as exc:
+            error = exc
+            if attempt < 3:
+                time.sleep(3 + attempt * 2)
+    raise RuntimeError(f"Falha ao sincronizar {path}: {error}")
+
+html = fetch("/index.html").decode("utf-8")
+assert 'id="public-site"' in html and 'id="management"' in html, "HTML inesperado no Hosting do escritório"
+
+# Somente recursos próprios do escritório são remapeados para a subpasta.
+html = html.replace('src="/noticias.js"', f'src="{PREFIX}/noticias.js"')
+html = html.replace("import('/firebase-adapter.js')", f"import('{PREFIX}/firebase-adapter.js')")
+html = html.replace("fetch('/noticias.json'", f"fetch('{PREFIX}/noticias.json'")
+html = html.replace('src="/uploads/', f'src="{PREFIX}/uploads/')
+html = html.replace('href="/uploads/', f'href="{PREFIX}/uploads/')
+html = html.replace("value.startsWith('/uploads/')", f"value.startsWith('{PREFIX}/uploads/')")
+html = html.replace('content="#111210"', 'content="#f9faf8"')
+(DEST / "index.html").write_text(html, encoding="utf-8")
+
+adapter = fetch("/firebase-adapter.js").decode("utf-8")
+assert "fetch('/__/firebase/init.json'" in adapter, "Adaptador Firebase não reconhecido"
+adapter = adapter.replace("fetch('/__/firebase/init.json'", f"fetch('{PREFIX}/firebase-config.json'")
+(DEST / "firebase-adapter.js").write_text(adapter, encoding="utf-8")
+
+config = json.loads(fetch("/__/firebase/init.json"))
+assert config.get("projectId") == "castro-silveira" and config.get("apiKey"), "Configuração Firebase não pertence ao escritório"
+(DEST / "firebase-config.json").write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
+
+for name in ("noticias.js", "noticias.json"):
+    (DEST / name).write_bytes(fetch("/" + name))
+
+print(f"CASTRO_SILVEIRA_SYNC=OK projectId={config['projectId']} url={PREFIX}")
