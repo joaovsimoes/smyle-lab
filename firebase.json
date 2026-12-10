@@ -10,6 +10,14 @@
     "trailingSlash": false,
     "rewrites": [
       {
+        "source": "/castroesilveira",
+        "destination": "/castroesilveira/index.html"
+      },
+      {
+        "source": "/castroesilveira/",
+        "destination": "/castroesilveira/index.html"
+      },
+      {
         "source": "/decasanova",
         "destination": "/decasanova.html"
       },
@@ -27,6 +35,19 @@
       }
     ],
     "headers": [
+      {
+        "source": "/castroesilveira/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0, must-revalidate"
+          },
+          {
+            "key": "X-Content-Type-Options",
+            "value": "nosniff"
+          }
+        ]
+      },
       {
         "source": "/",
         "headers": [
