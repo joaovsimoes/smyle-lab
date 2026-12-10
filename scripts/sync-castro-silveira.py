@@ -30,8 +30,19 @@ def fetch(path):
                 time.sleep(3 + attempt * 2)
     raise RuntimeError(f"Falha ao sincronizar {path}: {error}")
 
-html = fetch("/index.html").decode("utf-8")
-assert 'id="public-site"' in html and 'id="management"' in html, "HTML inesperado no Hosting do escritório"
+# Não publique uma cópia antiga durante a implantação simultânea dos dois projetos.
+# O build somente avança depois de encontrar a correção de fundo no Hosting de origem.
+html = ""
+for attempt in range(20):
+    html = fetch("/index.html").decode("utf-8")
+    if "Correção definitiva da foto" in html and 'id="public-site"' in html and 'id="management"' in html:
+        break
+    if attempt < 19:
+        print("Versão nova do Castro & Silveira ainda não disponível; conferindo publicação...", flush=True)
+        time.sleep(12)
+else:
+    raise RuntimeError("Site de origem ainda não publicou a nova foto de fundo; evitando sincronizar HTML desatualizado")
+
 
 # Somente recursos próprios do escritório são remapeados para a subpasta.
 html = html.replace('src="/noticias.js"', f'src="{PREFIX}/noticias.js"')
