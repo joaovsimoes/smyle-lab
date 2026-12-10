@@ -25,3 +25,5 @@ Depois de vincular o repositório ao Firebase Hosting, os deploys podem ser auto
 ## Castro & Silveira
 
 O endereço `/castroesilveira` é publicado neste Hosting por meio de `scripts/sync-castro-silveira.py`. O build busca a versão mais recente do site institucional e mantém a autenticação e o Firestore ligados ao projeto Firebase `castro-silveira`. Esta atualização sincroniza as melhorias de contraste, imagem de fundo e responsividade.
+
+Atualização visual: hero institucional fotográfico escuro em tela cheia, sincronizado do Castro & Silveira.
