@@ -40,6 +40,14 @@ jobs:
           PY
           node --check /tmp/lab-central.mjs
 
+      - name: Integrar site Castro & Silveira na subpasta
+        shell: bash
+        run: |
+          python3 scripts/sync-castro-silveira.py
+          test -s public/castroesilveira/index.html
+          test -s public/castroesilveira/firebase-adapter.js
+          test -s public/castroesilveira/firebase-config.json
+
       - name: Publicar regras do Firestore
         shell: bash
         env:
@@ -97,7 +105,7 @@ jobs:
                   print(host, "DNS", sorted({x[4][0] for x in socket.getaddrinfo(host, 443)}))
               except OSError as exc:
                   print(host, "DNS_ERROR", type(exc).__name__)
-              for route, title in [("/", "agência nuve | gestão"), ("/decasanova", "de casa nova | lista de presentes")]:
+              for route, title in [("/", "agência nuve | gestão"), ("/decasanova", "de casa nova | lista de presentes"), ("/castroesilveira", "castro & silveira | advocacia")]:
                   ok = False
                   for attempt in range(4):
                       url = "https://" + host + route
