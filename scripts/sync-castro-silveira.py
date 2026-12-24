@@ -35,13 +35,13 @@ def fetch(path):
 html = ""
 for attempt in range(20):
     html = fetch("/index.html").decode("utf-8")
-    if "Correção definitiva da foto" in html and 'id="public-site"' in html and 'id="management"' in html:
+    if "Redesign editorial Trackfor-inspired 2026-12-24" in html and 'id="public-site"' in html and 'id="management"' in html:
         break
     if attempt < 19:
         print("Versão nova do Castro & Silveira ainda não disponível; conferindo publicação...", flush=True)
         time.sleep(12)
 else:
-    raise RuntimeError("Site de origem ainda não publicou a nova foto de fundo; evitando sincronizar HTML desatualizado")
+    raise RuntimeError("Site de origem ainda não publicou o novo layout editorial; evitando sincronizar HTML desatualizado")
 
 
 # Somente recursos próprios do escritório são remapeados para a subpasta.
