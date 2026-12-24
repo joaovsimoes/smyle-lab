@@ -35,7 +35,7 @@ def fetch(path):
 html = ""
 for attempt in range(20):
     html = fetch("/index.html").decode("utf-8")
-    if "Redesign editorial Trackfor-inspired 2026-12-24" in html and "Refinamento de marca e contraste" in html and 'id="public-site"' in html and 'id="management"' in html:
+    if "Redesign editorial Trackfor-inspired 2026-12-24" in html and "tf-story-preview" in html and "/trackfor-motion.js?v=20261224b" in html and 'id="public-site"' in html and 'id="management"' in html:
         break
     if attempt < 19:
         print("Versão nova do Castro & Silveira ainda não disponível; conferindo publicação...", flush=True)
@@ -46,6 +46,8 @@ else:
 
 # Somente recursos próprios do escritório são remapeados para a subpasta.
 html = html.replace('src="/noticias.js"', f'src="{PREFIX}/noticias.js"')
+html = html.replace('href="/trackfor-motion.css?v=20261224b"', f'href="{PREFIX}/trackfor-motion.css?v=20261224b"')
+html = html.replace('src="/trackfor-motion.js?v=20261224b"', f'src="{PREFIX}/trackfor-motion.js?v=20261224b"')
 html = html.replace("import('/firebase-adapter.js')", f"import('{PREFIX}/firebase-adapter.js')")
 html = html.replace("fetch('/noticias.json'", f"fetch('{PREFIX}/noticias.json'")
 html = html.replace('src="/uploads/', f'src="{PREFIX}/uploads/')
@@ -63,7 +65,7 @@ config = json.loads(fetch("/__/firebase/init.json"))
 assert config.get("projectId") == "castro-silveira" and config.get("apiKey"), "Configuração Firebase não pertence ao escritório"
 (DEST / "firebase-config.json").write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
 
-for name in ("noticias.js", "noticias.json"):
+for name in ("noticias.js", "noticias.json", "trackfor-motion.js", "trackfor-motion.css"):
     (DEST / name).write_bytes(fetch("/" + name))
 
 print(f"CASTRO_SILVEIRA_SYNC=OK projectId={config['projectId']} url={PREFIX}")
