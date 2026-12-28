@@ -43,10 +43,10 @@ jobs:
       - name: Integrar site Castro & Silveira na subpasta
         shell: bash
         run: |
-          python3 scripts/sync-castro-silveira.py
+          mkdir -p public/castroesilveira
+          cp source/castroesilveira/index.html public/castroesilveira/index.html
           test -s public/castroesilveira/index.html
-          test -s public/castroesilveira/firebase-adapter.js
-          test -s public/castroesilveira/firebase-config.json
+          grep -q '<title>Castro & Silveira | Advocacia</title>' public/castroesilveira/index.html
 
       - name: Publicar regras do Firestore
         shell: bash
